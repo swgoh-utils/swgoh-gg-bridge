@@ -1,0 +1,33 @@
+{
+  "name": "Tester", "level": 85, "allyCode": "123456789", "playerId": "pid", "guildId": "G1", "guildName": "Guild One",
+  "profileStat": [{"nameKey": "STAT_GALACTIC_POWER_ACQUIRED_NAME", "value": "710"}],
+  "rosterUnit": [
+    {
+      "definitionId": "SHIP:SEVEN_STAR", "currentRarity": 7, "currentLevel": 10, "currentTier": 1, "relic": null,
+      "skill": [{"id": "shipskill", "tier": 1}], "equipment": [], "equippedStatMod": [], "purchasedAbilityId": []
+    },
+    {
+      "definitionId": "HERO:SEVEN_STAR", "currentRarity": 7, "currentLevel": 10, "currentTier": 1,
+      "relic": {"currentTier": 1},
+      "skill": [{"id": "heroskill", "tier": 1}],
+      "equipment": [{"equipmentId": "001", "slot": 0}],
+      "purchasedAbilityId": [],
+      "equippedStatMod": [
+        {
+          "id": "mod-b", "definitionId": "M1", "level": 15, "tier": 4,
+          "primaryStat": {"stat": {"unitStatId": 5, "statValueDecimal": "100000", "unscaledDecimalValue": "1000000000"}},
+          "secondaryStat": [{
+            "stat": {"unitStatId": 55, "statValueDecimal": "5000", "unscaledDecimalValue": "50000000"},
+            "statRolls": 1, "roll": ["0.5"], "unscaledRollValue": ["50000000"],
+            "statRollerBoundsMin": "1000", "statRollerBoundsMax": "6000"
+          }]
+        },
+        {
+          "id": "mod-a", "definitionId": "M1", "level": 12, "tier": 4,
+          "primaryStat": {"stat": {"unitStatId": 5, "statValueDecimal": "100000", "unscaledDecimalValue": "1000000000"}},
+          "secondaryStat": []
+        }
+      ]
+    }
+  ]
+}

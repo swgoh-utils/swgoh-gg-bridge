@@ -1,0 +1,44 @@
+# SWGoH Comlink and swgoh-gg-bridge together.
+#
+#   COMLINK_APP_NAME=your-tool-name docker compose up -d
+#
+# The bridge is then at http://localhost:3200 and serves the swgoh.gg API paths, for example
+# http://localhost:3200/api/characters/. Start-up order is handled by the health checks: the bridge
+# is started only once Comlink reports healthy, and reports healthy itself once it has built its
+# responses from Comlink's game data, about 15 seconds later.
+
+services:
+  swgoh-comlink:
+    image: ghcr.io/swgoh-utils/swgoh-comlink:${COMLINK_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      # Comlink identifies itself to the game with this name. Pick one for your tool and keep it.
+      APP_NAME: ${COMLINK_APP_NAME:?set COMLINK_APP_NAME to a name for your tool}
+      PORT: 3000
+    # Comlink is reachable only by the bridge. To use Comlink directly as well, publish its port:
+    # ports:
+    #   - "3000:3000"
+    healthcheck:
+      test: ["CMD", "/swgoh-comlink", "--check"]
+      start_period: 10s
+      start_interval: 0.5s
+
+  swgoh-gg-bridge:
+    image: ghcr.io/swgoh-utils/swgoh-gg-bridge:${BRIDGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      swgoh-comlink:
+        condition: service_healthy
+    environment:
+      COMLINK_URL: http://swgoh-comlink:3000
+    ports:
+      - "${BRIDGE_PORT:-3200}:3200"
+    # The same check the image runs by default, written out so the timings can be changed here.
+    # Healthy means every endpoint can be served; until then they answer 503.
+    healthcheck:
+      test: ["CMD", "/bridge-server", "--check"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s

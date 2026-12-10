@@ -1,0 +1,120 @@
+{
+  "units": [
+    {
+      "id": "HERO:SIX_STAR", "baseId": "HERO", "nameKey": "UNIT_HERO_NAME", "rarity": 6, "combatType": 1,
+      "obtainable": true, "obtainableTime": "0", "categoryId": ["role_attacker"], "primaryUnitStat": 2,
+      "statProgressionId": "growth_hero_6"
+    },
+    {
+      "id": "HERO:SEVEN_STAR", "baseId": "HERO", "nameKey": "UNIT_HERO_NAME", "rarity": 7, "combatType": 1,
+      "obtainable": true, "obtainableTime": "0", "categoryId": ["role_leader", "role_attacker"], "primaryUnitStat": 2,
+      "statProgressionId": "growth_hero_7",
+      "skillReference": [{"skillId": "heroskill"}],
+      "relicDefinition": {"relicTierDefinitionId": ["HERO_RELIC_TIER_01"]},
+      "unitTier": [{
+        "tier": 1,
+        "equipmentSet": ["001", "001", "001", "001", "001", "001"],
+        "baseStat": {"stat": [
+          {"unitStatId": 1, "unscaledDecimalValue": "100000000000"},
+          {"unitStatId": 2, "unscaledDecimalValue": "1000000000"},
+          {"unitStatId": 3, "unscaledDecimalValue": "1000000000"},
+          {"unitStatId": 4, "unscaledDecimalValue": "1000000000"},
+          {"unitStatId": 5, "unscaledDecimalValue": "10000000000"},
+          {"unitStatId": 6, "unscaledDecimalValue": "5000000000"},
+          {"unitStatId": 7, "unscaledDecimalValue": "50000000"},
+          {"unitStatId": 9, "unscaledDecimalValue": "2400000000"},
+          {"unitStatId": 14, "unscaledDecimalValue": "50000000"}
+        ]}
+      }]
+    },
+    {
+      "id": "SHIP:SEVEN_STAR", "baseId": "SHIP", "nameKey": "UNIT_SHIP_NAME", "rarity": 7, "combatType": 2,
+      "obtainable": true, "obtainableTime": "0", "categoryId": ["role_attacker"], "primaryUnitStat": 2,
+      "statProgressionId": "growth_ship_7", "crewContributionTableId": "crew_ship",
+      "skillReference": [{"skillId": "shipskill"}],
+      "crew": [{"unitId": "HERO", "slot": 0}],
+      "baseStat": {"stat": [
+        {"unitStatId": 1, "unscaledDecimalValue": "500000000000"},
+        {"unitStatId": 5, "unscaledDecimalValue": "5000000000"},
+        {"unitStatId": 6, "unscaledDecimalValue": "50000000"},
+        {"unitStatId": 7, "unscaledDecimalValue": "50000000"},
+        {"unitStatId": 8, "unscaledDecimalValue": "4850000000"},
+        {"unitStatId": 9, "unscaledDecimalValue": "4950000000"},
+        {"unitStatId": 14, "unscaledDecimalValue": "50000000"}
+      ]}
+    }
+  ],
+  "skill": [
+    {"id": "heroskill", "abilityReference": "heroability", "isZeta": true,
+     "tier": [{"powerOverrideTag": ""}, {"powerOverrideTag": "zeta", "isZetaTier": true}]},
+    {"id": "shipskill", "abilityReference": "shipability", "tier": [{}, {}]}
+  ],
+  "ability": [
+    {"id": "heroability", "nameKey": "ABILITY_HERO_NAME"},
+    {"id": "shipability", "nameKey": "ABILITY_SHIP_NAME"}
+  ],
+  "equipment": [{
+    "id": "001", "nameKey": "EQUIPMENT_001_NAME", "iconKey": "tex.equip_weaponmod", "requiredLevel": 1, "tier": 1,
+    "mark": "Mk I", "recipeId": "",
+    "equipmentStat": {"stat": [{"unitStatId": 6, "statValueDecimal": "65000", "unscaledDecimalValue": "650000000"}]}
+  }],
+  "statProgression": [
+    {"id": "growth_hero_6", "stat": {"stat": [
+      {"unitStatId": 2, "unscaledDecimalValue": "100000000"},
+      {"unitStatId": 3, "unscaledDecimalValue": "100000000"},
+      {"unitStatId": 4, "unscaledDecimalValue": "100000000"}
+    ]}},
+    {"id": "growth_hero_7", "stat": {"stat": [
+      {"unitStatId": 2, "unscaledDecimalValue": "200000000"},
+      {"unitStatId": 3, "unscaledDecimalValue": "100000000"},
+      {"unitStatId": 4, "unscaledDecimalValue": "50000000"}
+    ]}},
+    {"id": "growth_ship_7", "stat": {"stat": [
+      {"unitStatId": 2, "unscaledDecimalValue": "100000000"},
+      {"unitStatId": 3, "unscaledDecimalValue": "100000000"},
+      {"unitStatId": 4, "unscaledDecimalValue": "100000000"}
+    ]}},
+    {"id": "crew_ship", "stat": {"stat": [
+      {"unitStatId": 1, "unscaledDecimalValue": "1000000000"},
+      {"unitStatId": 5, "unscaledDecimalValue": "25000000"}
+    ]}},
+    {"id": "relic_growth_1", "stat": {"stat": [{"unitStatId": 2, "unscaledDecimalValue": "50000000"}]}}
+  ],
+  "relicTierDefinition": [{
+    "id": "HERO_RELIC_TIER_01", "relicStatTable": "relic_growth_1",
+    "stat": {"stat": [
+      {"unitStatId": 1, "unscaledDecimalValue": "10000000000"},
+      {"unitStatId": 61, "unscaledDecimalValue": "1000000000"}
+    ]}
+  }],
+  "statMod": [{"id": "M1", "slot": 2, "setId": "S1", "rarity": 5}],
+  "statModSet": [{
+    "id": "S1", "setCount": 2,
+    "completeBonus": {"stat": {"unitStatId": 57, "unscaledDecimalValue": "10000000"}}
+  }],
+  "xpTable": [
+    {"id": "crew_rating_per_unit_level", "row": [{"index": 9, "xp": 20}]},
+    {"id": "crew_rating_per_ability_level", "row": [{"index": 1, "xp": 4}, {"index": 2, "xp": 6}]}
+  ],
+  "table": [
+    {"id": "crew_rating_per_unit_rarity", "row": [{"key": "SIX_STAR", "value": "25"}, {"key": "SEVEN_STAR", "value": "30"}]},
+    {"id": "crew_contribution_multiplier_per_rarity", "row": [{"key": "SEVEN_STAR", "value": "2.0"}]},
+    {"id": "galactic_power_per_complete_gear_tier_table", "row": [{"key": "TIER_01", "value": "7"}]},
+    {"id": "crew_rating_per_gear_piece_at_tier", "row": [{"key": "TIER_01", "value": "2"}]},
+    {"id": "galactic_power_per_tier_slot_table", "row": [{"key": "1:1", "value": "5"}, {"key": "1:2", "value": "100"}]},
+    {"id": "crew_rating_per_mod_rarity_level_tier", "row": [
+      {"key": "5:15:4:0", "value": "11"}, {"key": "5:12:4:0", "value": "6.5"},
+      {"key": "5:15:1:0", "value": "3"}, {"key": "5:12:1:0", "value": "1"},
+      {"key": "5:15:4:1", "value": "99"}
+    ]},
+    {"id": "crew_rating_per_relic_tier", "row": [{"key": "1", "value": "8"}]},
+    {"id": "crew_rating_modifier_per_relic_tier", "row": [{"key": "1", "value": "0.25"}]},
+    {"id": "galactic_power_per_relic_tier", "row": [{"key": "1", "value": "40"}]},
+    {"id": "galactic_power_modifier_per_relic_tier", "row": [{"key": "1", "value": "0.5"}]},
+    {"id": "galactic_power_per_tagged_ability_level_table", "row": [{"key": "zeta", "value": "9"}, {"key": "ultimate", "value": "50"}]},
+    {"id": "galactic_power_modifier_per_ship_crew_size_table", "row": [{"key": "1", "value": "1.5"}]},
+    {"id": "strength_role_attacker_mastery", "row": [
+      {"key": "MAX_HEALTH", "value": "2"}, {"key": "ATTACK_DAMAGE", "value": "0.5"}, {"key": "NOT_A_STAT", "value": "x"}
+    ]}
+  ]
+}

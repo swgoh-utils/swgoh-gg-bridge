@@ -1,0 +1,12 @@
+/target
+*.part
+.env
+/statCalcData
+.ruff_cache/
+
+# Recordings hold real players' rosters and stay out of the repository.
+/vectors/*
+!/vectors/targets.example.toml
+
+# Local backups and anything else not meant to be shared.
+/private/

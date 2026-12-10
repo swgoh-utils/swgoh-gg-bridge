@@ -1,0 +1,739 @@
+openapi: 3.1.0
+info:
+  title: swgoh-gg-bridge
+  version: 0.1.0
+  description: >
+    The swgoh.gg API paths, served in swgoh.gg's response shape from Comlink data.
+    Every endpoint is implemented, and the schemas below are checked against
+    recorded swgoh.gg responses.
+servers:
+  - url: http://localhost:3200
+paths:
+  /api/units/:
+    get:
+      operationId: listUnits
+      summary: Every playable character and ship.
+      responses:
+        "200": { $ref: "#/components/responses/Units" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/characters/:
+    get:
+      operationId: listCharacters
+      responses:
+        "200": { $ref: "#/components/responses/Characters" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/ships/:
+    get:
+      operationId: listShips
+      responses:
+        "200": { $ref: "#/components/responses/Ships" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/gear/:
+    get:
+      operationId: listGear
+      responses:
+        "200": { $ref: "#/components/responses/Gear" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/abilities/:
+    get:
+      operationId: listAbilities
+      responses:
+        "200": { $ref: "#/components/responses/Abilities" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/stat-definitions/:
+    get:
+      operationId: listStatDefinitions
+      responses:
+        "200": { $ref: "#/components/responses/StatDefinitions" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/datacron-affix-template-sets/:
+    get:
+      operationId: listDatacronAffixTemplateSets
+      responses:
+        "200": { $ref: "#/components/responses/DatacronAffixTemplateSets" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/datacron-sets/:
+    get:
+      operationId: listDatacronSets
+      responses:
+        "200": { $ref: "#/components/responses/DatacronSets" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/datacron-templates/:
+    get:
+      operationId: listDatacronTemplates
+      responses:
+        "200": { $ref: "#/components/responses/DatacronTemplates" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/guild-profile/{guild_id}/:
+    get:
+      operationId: getGuildProfile
+      parameters:
+        - name: guild_id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+      summary: A guild and its members, read from the game within the last few minutes.
+      responses:
+        "200": { $ref: "#/components/responses/GuildProfile" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/GuildNotFound" }
+        "502": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+  /api/player/{ally_code}/:
+    get:
+      operationId: getPlayer
+      parameters:
+        - name: ally_code
+          in: path
+          required: true
+          description: Nine digits; dashes are accepted and ignored.
+          schema: { type: string, pattern: "^[0-9-]{9,11}$" }
+      summary: A player's profile, units, mods and datacrons, read from the game within the last few minutes.
+      responses:
+        "200": { $ref: "#/components/responses/Player" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/PlayerNotFound" }
+        "502": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/WarmingUp" }
+components:
+  headers:
+    ETag:
+      description: Changes exactly when the game or localization version does. Send it back as If-None-Match.
+      schema: { type: string }
+    GameVersion:
+      description: The game-data version the response was built from.
+      schema: { type: string }
+  responses:
+    Units:
+      description: An envelope around the unit list. The other static endpoints return a bare array.
+      headers: &static_headers
+        ETag: { $ref: "#/components/headers/ETag" }
+        X-Game-Version: { $ref: "#/components/headers/GameVersion" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UnitList" }
+    Characters:
+      description: Every playable character.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/Character" } }
+    Ships:
+      description: Every playable ship.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/Ship" } }
+    Gear:
+      description: Every gear piece.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/Gear" } }
+    Abilities:
+      description: One record per skill of each playable unit, plus each Galactic Legend's ultimate.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/Ability" } }
+    StatDefinitions:
+      description: Every unit stat.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/StatDefinition" } }
+    DatacronSets:
+      description: Every datacron set, retired ones included.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/DatacronSet" } }
+    DatacronTemplates:
+      description: Every datacron template, retired ones included.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/DatacronTemplate" } }
+    DatacronAffixTemplateSets:
+      description: Every datacron affix template set, retired ones included.
+      headers: *static_headers
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: "#/components/schemas/DatacronAffixTemplateSet" } }
+    GuildProfile:
+      description: >
+        The guild, in an envelope. Built from Comlink on request and then served unchanged for a few
+        minutes; `last_sync` says when it was read and Cache-Control how long it will be kept.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/GuildProfileResponse" }
+    GuildNotFound:
+      description: The game has no guild with this id. The body is swgoh.gg's, an envelope with no data.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/EmptyEnvelope" }
+    NotModified:
+      description: The response named by If-None-Match is still current. No body.
+    WarmingUp:
+      description: The bridge has not finished loading game data from Comlink. Retry after the Retry-After delay.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Player:
+      description: >
+        The player. Object keys are sorted, and a number with no fractional part is written without
+        one, so a field typed `number` here can arrive as `343` or as `59.09`.
+      headers:
+        Cache-Control: { schema: { type: string }, description: "max-age is how long the bridge will keep serving this same response." }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PlayerResponse" }
+    PlayerNotFound:
+      description: No player has this ally code. The body is swgoh.gg's, which is not the envelope a missing guild gets.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [error]
+            properties:
+              error: { type: string, description: '"Player 123456789 not found"' }
+    Problem:
+      description: RFC 9457 problem document.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    EmptyEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, message, total_count, error_key]
+      properties:
+        data: { type: "null" }
+        message: { type: ["string", "null"], description: swgoh.gg sends an empty string. }
+        total_count: { type: ["integer", "null"] }
+        error_key: { type: ["string", "null"] }
+    GuildProfileResponse:
+      type: object
+      additionalProperties: false
+      required: [data, message, total_count, error_key]
+      properties:
+        data: { $ref: "#/components/schemas/GuildProfile" }
+        message: { type: ["string", "null"] }
+        total_count: { type: ["integer", "null"] }
+        error_key: { type: ["string", "null"] }
+    GuildProfile:
+      type: object
+      additionalProperties: false
+      required: [guild_id, name, external_message, banner_color_id, banner_logo_id, enrollment_status, galactic_power,
+                 guild_type, level_requirement, member_count, members, avg_galactic_power, avg_arena_rank,
+                 avg_fleet_arena_rank, avg_skill_rating, last_sync]
+      properties:
+        guild_id: { type: string }
+        name: { type: string }
+        external_message: { type: string }
+        banner_color_id: { type: string }
+        banner_logo_id: { type: string }
+        enrollment_status: { type: integer, description: The game's GuildEnrollmentStatus value. }
+        galactic_power: { type: integer }
+        guild_type: { type: ["string", "null"] }
+        level_requirement: { type: integer }
+        member_count: { type: integer }
+        members: { type: array, items: { $ref: "#/components/schemas/GuildMember" }, description: In the game's order. }
+        avg_galactic_power: { type: integer, description: galactic_power divided by member_count. }
+        avg_arena_rank: { type: number, description: "Squad arena no longer exists; 0.0." }
+        avg_fleet_arena_rank: { type: number, description: To two decimal places. }
+        avg_skill_rating: { type: integer, description: Grand Arena skill rating. }
+        last_sync: { type: string, description: "When the game was read, in UTC: 2026-12-10 18:00:07.485375." }
+    GuildMember:
+      type: object
+      additionalProperties: false
+      required: [player_id, galactic_power, guild_join_time, last_activity_time, lifetime_season_score, member_level,
+                 ally_code, player_level, player_name, league_id, league_name, league_frame_image, portrait_image,
+                 title, squad_power]
+      properties:
+        player_id: { type: string }
+        galactic_power: { type: integer }
+        guild_join_time: { type: string, format: date-time }
+        last_activity_time: { type: string, format: date-time }
+        lifetime_season_score: { type: integer }
+        member_level: { type: integer, enum: [2, 3, 4], description: "2 member, 3 officer, 4 leader." }
+        ally_code: { type: integer, description: "A number here, not a string." }
+        player_level: { type: integer }
+        player_name: { type: string }
+        league_id: { type: string, description: "For example KYBER. Empty for a player with no league." }
+        league_name: { type: ["string", "null"], description: "Null for a player with no league; swgoh.gg's value in that case was not observed." }
+        league_frame_image: { type: ["string", "null"] }
+        portrait_image: { type: ["string", "null"] }
+        title: { type: string, description: "The chosen title's name; the game's default title when none is chosen." }
+        squad_power: { type: integer, description: Always 0. }
+    GearLevel:
+      type: object
+      additionalProperties: false
+      required: [tier, gear]
+      properties:
+        tier: { type: integer }
+        gear: { type: array, items: { type: string }, description: Gear base ids, one per slot. }
+    UnitList:
+      type: object
+      additionalProperties: false
+      required: [data, message, total_count, error_key]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Unit" } }
+        message: { type: ["string", "null"] }
+        total_count: { type: ["integer", "null"], description: swgoh.gg sends null here. Count `data` instead. }
+        error_key: { type: ["string", "null"] }
+    Unit:
+      type: object
+      additionalProperties: false
+      required: [name, base_id, url, image, power, description, combat_type, gear_levels, alignment, categories,
+                 ability_classes, role, ship_base_id, ship_slot, activate_shard_count, is_capital_ship,
+                 is_galactic_legend, made_available_on, crew_base_ids, omicron_ability_ids, zeta_ability_ids]
+      properties:
+        name: { type: string }
+        base_id: { type: string }
+        url: { type: string, description: "Protocol-relative link to the unit's swgoh.gg page." }
+        image: { type: string }
+        power: { type: integer, description: Galactic power at maximum investment. From the archive; 0 for a unit newer than it. }
+        description: { type: string }
+        combat_type: { type: integer, enum: [1, 2], description: 1 character, 2 ship. }
+        gear_levels: { type: array, items: { $ref: "#/components/schemas/GearLevel" }, description: Tiers 1 to 12. Empty for ships. }
+        alignment: { type: integer, enum: [1, 2, 3], description: "1 neutral, 2 light side, 3 dark side. A number here; a name in /api/characters/ and /api/ships/." }
+        categories: { type: array, items: { type: string } }
+        ability_classes: { type: array, items: { type: string }, description: swgoh.gg's own labels. From the archive; no fixed order. }
+        role: { type: string, description: "Attacker, Tank, Support or Healer; Unknown for capital ships." }
+        ship_base_id: { type: ["string", "null"], description: The ship this character crews. }
+        ship_slot: { type: ["integer", "null"] }
+        activate_shard_count: { type: integer }
+        is_capital_ship: { type: boolean }
+        is_galactic_legend: { type: boolean }
+        made_available_on: { type: ["string", "null"], format: date, description: From the archive; null for a unit newer than it. }
+        crew_base_ids: { type: array, items: { type: string } }
+        omicron_ability_ids: { type: array, items: { type: string } }
+        zeta_ability_ids: { type: array, items: { type: string } }
+    Character:
+      type: object
+      additionalProperties: false
+      required: [name, base_id, url, image, power, description, combat_type, gear_levels, alignment, categories,
+                 ability_classes, role, ship, ship_slot, activate_shard_count]
+      properties:
+        name: { type: string }
+        base_id: { type: string }
+        url: { type: string }
+        image: { type: string }
+        power: { type: integer }
+        description: { type: string }
+        combat_type: { type: integer, enum: [1] }
+        gear_levels: { type: array, items: { $ref: "#/components/schemas/GearLevel" } }
+        alignment: { type: string, enum: [Neutral, Light Side, Dark Side] }
+        categories: { type: array, items: { type: string } }
+        ability_classes: { type: array, items: { type: string } }
+        role: { type: string }
+        ship: { type: string, description: The base id of the ship this character crews, or an empty string. }
+        ship_slot: { type: ["integer", "null"] }
+        activate_shard_count: { type: integer }
+    Ship:
+      type: object
+      additionalProperties: false
+      required: [name, base_id, url, image, power, description, combat_type, alignment, categories, ability_classes,
+                 role, capital_ship, activate_shard_count]
+      properties:
+        name: { type: string }
+        base_id: { type: string }
+        url: { type: string }
+        image: { type: string }
+        power: { type: integer }
+        description: { type: string }
+        combat_type: { type: integer, enum: [2] }
+        alignment: { type: string, enum: [Neutral, Light Side, Dark Side] }
+        categories: { type: array, items: { type: string } }
+        ability_classes: { type: array, items: { type: string } }
+        role: { type: string }
+        capital_ship: { type: boolean }
+        activate_shard_count: { type: integer }
+    GearAmount:
+      type: object
+      additionalProperties: false
+      required: [amount, gear]
+      properties:
+        amount: { type: integer }
+        gear: { type: string, description: "A gear base id, or GRIND for credits." }
+    GearRecipe:
+      type: object
+      additionalProperties: false
+      required: [base_id, result_id, cost, ingredients]
+      properties:
+        base_id: { type: string }
+        result_id: { type: string }
+        cost: { type: integer, description: Credits. }
+        ingredients: { type: array, items: { $ref: "#/components/schemas/GearAmount" }, description: Credits first; the rest in no fixed order. }
+    Gear:
+      type: object
+      additionalProperties: false
+      required: [base_id, recipes, tier, required_level, stats, mark, cost, image, url, ingredients, name]
+      properties:
+        base_id: { type: string }
+        recipes: { type: array, items: { $ref: "#/components/schemas/GearRecipe" }, description: Empty for a piece that is not crafted. }
+        tier: { type: integer }
+        required_level: { type: integer }
+        stats: { type: object, additionalProperties: { type: number }, description: Stat id to value. Always written as a decimal. }
+        mark: { type: string }
+        cost: { type: integer }
+        image: { type: string }
+        url: { type: string }
+        ingredients: { type: array, items: { $ref: "#/components/schemas/GearAmount" }, description: The recipe expanded down to pieces that are not crafted. No fixed order. }
+        name: { type: string }
+    Ability:
+      type: object
+      additionalProperties: false
+      required: [base_id, ability_id, name, image, url, tier_max, is_zeta, is_omega, is_omicron, is_ultimate,
+                 description, combat_type, omicron_mode, type, character_base_id, ship_base_id, omicron_battle_types]
+      properties:
+        base_id: { type: string, description: The skill id. Not unique on its own; a skill several units share appears once per unit. }
+        ability_id: { type: string }
+        name: { type: string }
+        image: { type: string }
+        url: { type: string, description: "Path of the owner's swgoh.gg page, without a host." }
+        tier_max: { type: integer }
+        is_zeta: { type: boolean }
+        is_omega: { type: boolean, description: False when the skill also takes a zeta or omicron. }
+        is_omicron: { type: boolean }
+        is_ultimate: { type: boolean }
+        description: { type: string, description: "At the highest tier. Line breaks are a literal backslash-n." }
+        combat_type: { type: integer, enum: [1, 2] }
+        omicron_mode: { type: integer, description: The game's OmicronMode value; 1 when there is no omicron. }
+        type: { type: integer, enum: [1, 2, 3, 4, 5, 6], description: "1 basic, 2 special, 3 leader, 4 unique, 5 crew, 6 ultimate." }
+        character_base_id: { type: ["string", "null"] }
+        ship_base_id: { type: ["string", "null"] }
+        omicron_battle_types: { type: array, items: { type: string } }
+    StatDefinition:
+      type: object
+      additionalProperties: false
+      required: [stat_id, stat_name, name, detailed_name, is_decimal]
+      properties:
+        stat_id: { type: integer }
+        stat_name: { type: string }
+        name: { type: string }
+        detailed_name: { type: string }
+        is_decimal: { type: boolean, description: True for stats held as a fraction of one. }
+    DatacronSetTier:
+      type: object
+      additionalProperties: false
+      required: [tier_id, scope_identifier]
+      properties:
+        tier_id: { type: integer }
+        scope_identifier: { type: integer }
+    DatacronSet:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, expiration_time, icon, icon_empty, icon_maxed, url, max_tier_id, tiers, focused_tiers]
+      properties:
+        id: { type: integer }
+        display_name: { type: string, description: The localization key itself for a set whose name the game has removed. }
+        expiration_time: { type: string, description: "For example 2027-03-18 07:00:00+00:00." }
+        icon: { type: string }
+        icon_empty: { type: string }
+        icon_maxed: { type: string }
+        url: { type: string }
+        max_tier_id: { type: integer }
+        tiers: { type: array, items: { $ref: "#/components/schemas/DatacronSetTier" } }
+        focused_tiers: { type: array, items: { $ref: "#/components/schemas/DatacronSetTier" } }
+    DatacronTemplateTier:
+      type: object
+      additionalProperties: false
+      required: [tier_id, affix_template_set_ids, initial_affix_template_set_ids, required_unit_tier, required_relic_tier, focused]
+      properties:
+        tier_id: { type: integer }
+        affix_template_set_ids: { type: array, items: { type: string } }
+        initial_affix_template_set_ids: { type: array, items: { type: string } }
+        required_unit_tier: { type: integer }
+        required_relic_tier: { type: integer }
+        focused: { type: boolean }
+    DatacronTemplate:
+      type: object
+      additionalProperties: false
+      required: [base_id, set_id, max_rerolls, allow_reroll, initial_tiers, reference_template_base_id, url, tiers,
+                 focused, icon_url, icon_max_url, icon_empty_url, max_tier, bg_tier_count]
+      properties:
+        base_id: { type: string }
+        set_id: { type: integer }
+        max_rerolls: { type: integer }
+        allow_reroll: { type: boolean }
+        initial_tiers: { type: integer }
+        reference_template_base_id: { type: string }
+        url: { type: string }
+        tiers: { type: array, items: { $ref: "#/components/schemas/DatacronTemplateTier" } }
+        focused: { type: boolean }
+        icon_url: { type: ["string", "null"] }
+        icon_max_url: { type: ["string", "null"] }
+        icon_empty_url: { type: ["string", "null"] }
+        max_tier: { type: integer }
+        bg_tier_count: { type: integer }
+    DatacronAffixTemplate:
+      type: object
+      additionalProperties: false
+      required: [ability_id, target_rule_id, stat_type, stat_value_min, stat_value_max, min_tier, max_tier, scope_icon,
+                 scope_target_name, ability_description, short_description]
+      properties:
+        ability_id: { type: ["string", "null"], description: Null for an affix that grants a stat. }
+        target_rule_id: { type: ["string", "null"] }
+        stat_type: { type: integer }
+        stat_value_min: { type: number }
+        stat_value_max: { type: number }
+        min_tier: { type: integer }
+        max_tier: { type: integer }
+        scope_icon: { type: string }
+        scope_target_name: { type: ["string", "null"], description: The stat's name, or who the ability applies to. }
+        ability_description: { type: ["string", "null"], description: "HTML: line breaks are <br /> and coloured text is a <span>." }
+        short_description: { type: ["string", "null"], description: swgoh.gg's own label. From the archive. }
+    DatacronAffixTemplateSet:
+      type: object
+      additionalProperties: false
+      required: [base_id, affix_templates]
+      properties:
+        base_id: { type: string }
+        affix_templates: { type: array, items: { $ref: "#/components/schemas/DatacronAffixTemplate" } }
+    PlayerResponse:
+      type: object
+      additionalProperties: false
+      required: [data, datacrons, mods, units]
+      properties:
+        data: { $ref: "#/components/schemas/PlayerProfile" }
+        datacrons: { type: array, items: { $ref: "#/components/schemas/PlayerDatacron" }, description: By id. }
+        mods:
+          type: array
+          items: { $ref: "#/components/schemas/PlayerMod" }
+          description: Every equipped mod, by id. swgoh.gg lists them in the order its database first saw them; do not depend on the order.
+        units:
+          type: array
+          description: By base id. Each unit is wrapped in an object.
+          items:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data: { $ref: "#/components/schemas/PlayerUnit" }
+    PlayerProfile:
+      type: object
+      additionalProperties: false
+      required: [ally_code, arena, arena_leader_base_id, arena_rank, character_galactic_power, division_image,
+                 division_number, fleet_arena, galactic_power, galactic_war_won, guild_contribution,
+                 guild_exchange_donations, guild_id, guild_name, guild_raid_won, guild_url, last_updated,
+                 league_blank_image, league_frame_image, league_image, league_name, level, loaned_unit_era_level, mods,
+                 name, portrait_image, pve_battles_won, pve_hard_won, pvp_battles_won, season_banners_earned,
+                 season_full_clears, season_league_score, season_offensive_battles_won, season_promotions_earned,
+                 season_successful_defends, season_territories_defeated, season_undersized_squad_wins,
+                 ship_battles_won, ship_galactic_power, skill_rating, title, url]
+      properties:
+        ally_code: { type: integer }
+        arena:
+          type: object
+          additionalProperties: false
+          required: [leader, members, rank]
+          description: Squad arena no longer exists. An empty leader, no members, rank 0.
+          properties:
+            leader: { type: string }
+            members: { type: array, items: { type: string } }
+            rank: { type: integer }
+        arena_leader_base_id: { type: string }
+        arena_rank: { type: integer }
+        character_galactic_power: { type: integer }
+        division_image: { type: ["string", "null"] }
+        division_number: { type: ["integer", "null"], description: 1 is the top division of a league. }
+        fleet_arena:
+          type: object
+          additionalProperties: false
+          required: [leader, members, rank, reinforcements]
+          properties:
+            leader: { type: string, description: The capital ship's base id. }
+            members: { type: array, items: { type: string } }
+            rank: { type: integer }
+            reinforcements: { type: array, items: { type: string } }
+        galactic_power: { type: integer }
+        galactic_war_won: { type: integer }
+        guild_contribution: { type: integer }
+        guild_exchange_donations: { type: integer }
+        guild_id: { type: string, description: Empty for a player in no guild. }
+        guild_name: { type: string }
+        guild_raid_won: { type: integer }
+        guild_url: { type: string }
+        last_updated: { type: string, description: "When the bridge read the game: 2026-12-10T18:36:15.785732+00:00." }
+        league_blank_image: { type: ["string", "null"] }
+        league_frame_image: { type: ["string", "null"] }
+        league_image: { type: ["string", "null"] }
+        league_name: { type: ["string", "null"], description: "Null for a player with no Grand Arena league; swgoh.gg's value in that case was not observed." }
+        level: { type: integer }
+        loaned_unit_era_level: { type: integer }
+        mods: { type: array, maxItems: 0, description: Always empty. The mods are at the top level. }
+        name: { type: string }
+        portrait_image: { type: ["string", "null"] }
+        pve_battles_won: { type: integer }
+        pve_hard_won: { type: integer }
+        pvp_battles_won: { type: integer, description: Always 0. }
+        season_banners_earned: { type: integer }
+        season_full_clears: { type: integer }
+        season_league_score: { type: integer }
+        season_offensive_battles_won: { type: integer }
+        season_promotions_earned: { type: integer }
+        season_successful_defends: { type: integer }
+        season_territories_defeated: { type: integer }
+        season_undersized_squad_wins: { type: integer }
+        ship_battles_won: { type: integer }
+        ship_galactic_power: { type: integer }
+        skill_rating: { type: integer }
+        title: { type: ["string", "null"] }
+        url: { type: string }
+    PlayerUnit:
+      type: object
+      additionalProperties: false
+      required: [ability_data, base_id, combat_type, era_level, gear, gear_level, has_ultimate, is_galactic_legend,
+                 level, mod_set_ids, name, omicron_abilities, power, rarity, relic_tier, stat_diffs, stats, url,
+                 zeta_abilities]
+      properties:
+        ability_data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ability_tier, has_omicron_learned, has_zeta_learned, id, is_omega, is_omicron, is_zeta, name, tier_max]
+            properties:
+              ability_tier: { type: integer, description: The ability level the game shows. }
+              has_omicron_learned: { type: boolean }
+              has_zeta_learned: { type: boolean }
+              id: { type: string }
+              is_omega: { type: boolean }
+              is_omicron: { type: boolean }
+              is_zeta: { type: boolean }
+              name: { type: string }
+              tier_max: { type: integer }
+        base_id: { type: string }
+        combat_type: { type: integer, description: 1 for a character, 2 for a ship. }
+        era_level: { type: ["integer", "null"] }
+        gear:
+          type: array
+          description: The six pieces of the current gear level. Empty for a ship.
+          items:
+            type: object
+            additionalProperties: false
+            required: [base_id, is_obtained, slot]
+            properties:
+              base_id: { type: string }
+              is_obtained: { type: boolean }
+              slot: { type: integer }
+        gear_level: { type: integer }
+        has_ultimate: { type: boolean }
+        is_galactic_legend: { type: boolean }
+        level: { type: integer }
+        mod_set_ids:
+          type: array
+          items: { type: string }
+          description: One entry per completed mod set. Treat it as a set; swgoh.gg's order is not consistent.
+        name: { type: string }
+        omicron_abilities: { type: array, items: { type: string } }
+        power: { type: integer, description: Galactic power. Computed by the bridge. }
+        rarity: { type: integer, description: Stars. }
+        relic_tier: { type: ["integer", "null"], description: "Two more than the relic level the game shows; 1 is locked. Null for a ship." }
+        stat_diffs:
+          type: object
+          description: What mods (or a ship's crew) add to each stat, by stat id. Only the stats they change. Computed by the bridge.
+          additionalProperties: { type: number }
+        stats:
+          type: object
+          description: >
+            Final stats by stat id, computed by the bridge. Stats 2, 3 and 4 hold growth per level, and
+            8, 9, 14 and 15 are percentages. swgoh.gg sends null for some stats on some units where the
+            bridge sends 0.
+          additionalProperties: { type: ["number", "null"] }
+        url: { type: string }
+        zeta_abilities: { type: array, items: { type: string } }
+    PlayerMod:
+      type: object
+      additionalProperties: false
+      required: [character, id, level, primary_stat, rarity, reroll_count, secondary_stats, set, slot, tier]
+      properties:
+        character: { type: string, description: Base id of the unit that wears it. }
+        id: { type: string }
+        level: { type: integer }
+        primary_stat:
+          type: object
+          additionalProperties: false
+          required: [display_value, name, stat_id, value]
+          properties:
+            display_value: { type: string }
+            name: { type: string }
+            stat_id: { type: integer }
+            value: { type: number }
+        rarity: { type: integer, description: Dots. }
+        reroll_count: { type: integer }
+        secondary_stats:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [display_value, name, roll, stat_id, stat_max, stat_min, stat_rolls, unscaled_roll_values, value]
+            properties:
+              display_value: { type: string }
+              name: { type: string }
+              roll: { type: integer, description: How many times the stat was rolled. }
+              stat_id: { type: integer }
+              stat_max: { type: integer }
+              stat_min: { type: integer }
+              stat_rolls: { type: array, items: { type: number } }
+              unscaled_roll_values: { type: array, items: { type: integer } }
+              value: { type: number, description: "Ten thousand times the stat's value, with swgoh.gg's floating-point error: 325.99999999999994." }
+        set: { type: string }
+        slot: { type: integer }
+        tier: { type: integer }
+    PlayerDatacron:
+      type: object
+      additionalProperties: false
+      required: [id, locked, reroll_count, reroll_index, set_id, template_base_id, tier, tiers, url]
+      properties:
+        id: { type: string }
+        locked: { type: boolean }
+        reroll_count: { type: integer }
+        reroll_index: { type: integer }
+        set_id: { type: integer }
+        template_base_id: { type: string }
+        tier: { type: integer, description: How many tiers are unlocked. }
+        tiers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ability_description, ability_id, required_relic_tier, required_unit_tier, scope_icon,
+                       scope_identifier, scope_target_id, scope_target_name, scope_target_type, stat_type, stat_value,
+                       target_rule_id]
+            properties:
+              ability_description: { type: ["string", "null"], description: HTML. Null for a tier that grants a stat. }
+              ability_id: { type: ["string", "null"] }
+              required_relic_tier: { type: integer }
+              required_unit_tier: { type: integer }
+              scope_icon: { type: string }
+              scope_identifier: { type: integer, description: "1 a stat, 2 an alignment, 3 a faction, 4 one unit." }
+              scope_target_id: { type: ["string", "null"] }
+              scope_target_name: { type: ["string", "null"] }
+              scope_target_type: { type: integer }
+              stat_type: { type: integer }
+              stat_value: { type: number }
+              target_rule_id: { type: ["string", "null"] }
+        url: { type: string }

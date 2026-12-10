@@ -1,0 +1,11 @@
+# Copy to targets.toml and pass it with `--targets vectors/targets.toml`.
+#
+# Pick accounts that exercise the edge cases the bridge must reproduce: a maxed
+# roster, a new account, one with ultimates and datacrons, a full guild and a
+# small one. Each is recorded from swgoh.gg and from Comlink in the same run.
+
+# Nine digits; dashes are optional.
+ally_codes = []
+
+# The game's guild id, as it appears in a swgoh.gg guild URL.
+guild_ids = []
