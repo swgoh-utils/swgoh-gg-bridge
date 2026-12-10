@@ -9,6 +9,7 @@ pub mod comlink;
 pub mod guilds;
 pub mod health;
 pub mod players;
+pub mod signing;
 pub mod statics;
 
 use std::fs::File;

@@ -64,8 +64,9 @@ docker run -d --name swgoh-gg-bridge --restart always --network swgoh-comlink -e
   3210. Use any free port.
 - The bridge can be started before Comlink. It retries after 1, 2, 4 and 8 seconds and then every
   15 until Comlink answers.
-- **Comlink must accept unsigned requests.** The bridge does not sign with `ACCESS_KEY` and
-  `SECRET_KEY` yet. Run it against a Comlink that has neither set, kept off the public internet.
+- **If your Comlink has `ACCESS_KEY` and `SECRET_KEY` set, give the bridge the same two values**, as
+  swgoh-stats needs. It then signs its requests the way Comlink expects. Add
+  `-e ACCESS_KEY=... -e SECRET_KEY=...`, or better, `--env-file` with a file that holds them.
 - To add the bridge to a compose file you already have, copy the `swgoh-gg-bridge` service from
   [`compose.yaml`](compose.yaml).
 
@@ -126,6 +127,7 @@ All are environment variables.
 | `BRIDGE_PLAYER_TTL_SECS` | `300` | The same, for a player |
 | `BRIDGE_PLAYER_CACHE_ENTRIES` | `64` | Most players remembered at once; a full roster's response is about 3 MB |
 | `BRIDGE_COMLINK_CONCURRENCY` | `8` | Most player and guild lookups in flight to Comlink at once |
+| `ACCESS_KEY`, `SECRET_KEY` | empty | Comlink's keys, when Comlink requires signed requests. Set both or neither |
 | `BRIDGE_ARCHIVE` | `/data/archive.json.gz` in the image | The file of swgoh.gg-only data. Without it those fields are empty |
 | `RUST_LOG` | `info` | Log level |
 

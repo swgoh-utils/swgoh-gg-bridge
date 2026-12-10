@@ -10,11 +10,14 @@ use bridge_transform::Enums;
 use bridge_transform::game::{DATA_ITEMS, GameData};
 use bridge_transform::guild::{Guild, GuildResponse, PlayerArena};
 use bridge_transform::text::{Localization, LocalizationBundle};
-use reqwest::{Client, Method, StatusCode};
+use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
+use reqwest::{Client, Method, RequestBuilder, StatusCode};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
+
+use crate::signing::{DATE_HEADER, Signer};
 
 const USER_AGENT: &str = concat!("swgoh-gg-bridge/", env!("CARGO_PKG_VERSION"));
 /// How many player and guild lookups may be in flight at once, unless configured otherwise.
@@ -58,6 +61,8 @@ pub struct Comlink {
     /// Bounds the lookups made on behalf of requests. Every one of them reaches the game's servers
     /// through Comlink, so a burst of guild requests must not become a burst of hundreds of calls.
     live: Arc<Semaphore>,
+    /// Set when Comlink requires signed requests.
+    signer: Option<Arc<Signer>>,
 }
 
 impl Comlink {
@@ -73,6 +78,7 @@ impl Comlink {
             http,
             base_url: base_url.trim_end_matches('/').to_owned(),
             live: Arc::new(Semaphore::new(DEFAULT_LIVE_CONCURRENCY)),
+            signer: None,
         })
     }
 
@@ -81,6 +87,31 @@ impl Comlink {
     pub fn with_live_concurrency(mut self, limit: usize) -> Self {
         self.live = Arc::new(Semaphore::new(limit.max(1)));
         self
+    }
+
+    /// Signs every `POST` with these keys, for a Comlink that has `ACCESS_KEY` and `SECRET_KEY` set.
+    #[must_use]
+    pub fn with_signing(mut self, signer: Signer) -> Self {
+        self.signer = Some(Arc::new(signer));
+        self
+    }
+
+    /// Whether requests are signed.
+    pub fn signs(&self) -> bool {
+        self.signer.is_some()
+    }
+
+    /// A request to `path`, with its JSON body written once so that the bytes sent are the bytes
+    /// signed.
+    fn request(&self, method: Method, path: &str, body: Option<&Value>) -> anyhow::Result<RequestBuilder> {
+        let mut request = self.http.request(method.clone(), format!("{}{path}", self.base_url));
+        let Some(body) = body else { return Ok(request) };
+        let bytes = serde_json::to_vec(body).context("writing the request body")?;
+        if let Some(signer) = self.signer.as_deref().filter(|_| method == Method::POST) {
+            let (request_time, authorization) = signer.sign_now(method.as_str(), path, &bytes);
+            request = request.header(DATE_HEADER, request_time).header(AUTHORIZATION, authorization);
+        }
+        Ok(request.header(CONTENT_TYPE, "application/json").body(bytes))
     }
 
     pub async fn versions(&self) -> anyhow::Result<Versions> {
@@ -161,7 +192,7 @@ impl Comlink {
     /// A lookup made on behalf of a request: bounded in number and in time.
     async fn live_call(&self, path: &str, body: Value) -> anyhow::Result<(StatusCode, Bytes)> {
         let _permit = self.live.acquire().await.context("the Comlink client is shut down")?;
-        let request = self.http.post(format!("{}{path}", self.base_url)).timeout(LIVE_TIMEOUT).json(&body);
+        let request = self.request(Method::POST, path, Some(&body))?.timeout(LIVE_TIMEOUT);
         let response = request.send().await.with_context(|| format!("calling Comlink {path}"))?;
         let status = response.status();
         let bytes = response.bytes().await.with_context(|| format!("reading Comlink {path}"))?;
@@ -174,10 +205,7 @@ impl Comlink {
         path: &str,
         body: Option<Value>,
     ) -> anyhow::Result<T> {
-        let mut request = self.http.request(method, format!("{}{path}", self.base_url));
-        if let Some(body) = body {
-            request = request.json(&body);
-        }
+        let request = self.request(method, path, body.as_ref())?;
         let response = request.send().await.with_context(|| format!("calling Comlink {path}"))?;
         let status = response.status();
         if !status.is_success() {

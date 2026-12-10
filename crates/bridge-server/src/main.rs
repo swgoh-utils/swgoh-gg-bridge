@@ -3,9 +3,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::Context as _;
+use anyhow::{Context as _, bail};
 use bridge_server::comlink::{Comlink, DEFAULT_LIVE_CONCURRENCY};
 use bridge_server::players::DEFAULT_MAX_CACHED;
+use bridge_server::signing::Signer;
 use bridge_server::statics::{Refresh, first_load_wait};
 use bridge_server::{App, Guilds, Players, Statics, health, load_archive};
 use bridge_transform::Archive;
@@ -51,6 +52,15 @@ struct Cli {
     #[arg(long, env = "BRIDGE_COMLINK_CONCURRENCY", default_value_t = DEFAULT_LIVE_CONCURRENCY)]
     comlink_concurrency: usize,
 
+    /// The access key of a Comlink that requires signed requests: the `ACCESS_KEY` Comlink was given.
+    /// Set it together with the secret key, or leave both empty to send unsigned requests.
+    #[arg(long = "comlink-access-key", env = "ACCESS_KEY", default_value = "", hide_env_values = true)]
+    access_key: String,
+
+    /// The secret key that goes with the access key: Comlink's `SECRET_KEY`.
+    #[arg(long = "comlink-secret-key", env = "SECRET_KEY", default_value = "", hide_env_values = true)]
+    secret_key: String,
+
     /// Do not serve. Ask the bridge already running on `--listen` whether it is ready, and exit 0 if
     /// it is and 1 if not. This is the container's health check.
     #[arg(long)]
@@ -85,7 +95,13 @@ async fn serve(cli: Cli) -> anyhow::Result<()> {
     };
 
     let statics = Arc::new(Statics::default());
-    let comlink = Comlink::new(&cli.comlink_url)?.with_live_concurrency(cli.comlink_concurrency);
+    let mut comlink = Comlink::new(&cli.comlink_url)?.with_live_concurrency(cli.comlink_concurrency);
+    match (cli.access_key.trim(), cli.secret_key.trim()) {
+        ("", "") => {}
+        ("", _) | (_, "") => bail!("ACCESS_KEY and SECRET_KEY must be set together, or neither"),
+        (access_key, secret_key) => comlink = comlink.with_signing(Signer::new(access_key, secret_key)),
+    }
+    let signs = comlink.signs();
     let guilds = Arc::new(Guilds::new(comlink.clone(), Duration::from_secs(cli.guild_ttl_secs)));
     let players =
         Arc::new(Players::new(comlink.clone(), Duration::from_secs(cli.player_ttl_secs), cli.player_cache_entries));
@@ -99,7 +115,7 @@ async fn serve(cli: Cli) -> anyhow::Result<()> {
 
     let listener =
         tokio::net::TcpListener::bind(cli.listen).await.with_context(|| format!("binding {}", cli.listen))?;
-    info!(listen = %cli.listen, comlink = %cli.comlink_url, "bridge listening");
+    info!(listen = %cli.listen, comlink = %cli.comlink_url, signed = signs, "bridge listening");
     axum::serve(listener, bridge_server::router(App { statics, guilds, players }))
         .with_graceful_shutdown(shutdown())
         .await?;

@@ -9,10 +9,12 @@ use std::time::Duration;
 use axum::body::{Body, to_bytes};
 use axum::extract::State;
 use axum::http::{Request, StatusCode, header};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use bridge_server::comlink::Comlink;
+use bridge_server::signing::{DATE_HEADER, Signer};
 use bridge_server::{App, Guilds, Players, router};
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
@@ -35,6 +37,35 @@ pub struct Upstream {
     pub player_requests: Mutex<Vec<Value>>,
     /// How many of the next `/player` calls fail before they start working again.
     pub failing_player_calls: Mutex<usize>,
+    /// The access and secret key every `POST` must be signed with, as on a Comlink that has
+    /// `ACCESS_KEY` and `SECRET_KEY` set. `None` accepts unsigned requests.
+    pub keys: Mutex<Option<(String, String)>>,
+    /// How many requests were refused for a missing or wrong signature.
+    pub refused: AtomicUsize,
+}
+
+/// Refuses a `POST` that is not signed the way Comlink expects, when the stand-in has keys.
+///
+/// Like Comlink, it signs the JSON it parsed, written out again, not the bytes it received: a body
+/// the bridge wrote any other way than `JSON.stringify` would is refused.
+async fn require_signature(State(up): State<Arc<Upstream>>, request: Request<Body>, next: Next) -> Response {
+    let Some((access_key, secret_key)) = up.keys.lock().unwrap().clone() else { return next.run(request).await };
+    if request.method() != axum::http::Method::POST {
+        return next.run(request).await;
+    }
+    let (parts, body) = request.into_parts();
+    let bytes = to_bytes(body, usize::MAX).await.unwrap();
+    let header = |name: &str| parts.headers.get(name).and_then(|value| value.to_str().ok()).unwrap_or_default();
+    let rewritten = serde_json::from_slice::<Value>(&bytes).map(|parsed| serde_json::to_vec(&parsed).unwrap());
+    let expected = rewritten.map(|body| {
+        Signer::new(access_key, secret_key).authorization(header(DATE_HEADER), "POST", parts.uri.path(), &body)
+    });
+    if header(DATE_HEADER).is_empty() || expected.map_or(true, |expected| expected != header("authorization")) {
+        up.refused.fetch_add(1, Ordering::SeqCst);
+        return (StatusCode::UNAUTHORIZED, Json(json!({ "code": 401, "message": "HMAC validation failed" })))
+            .into_response();
+    }
+    next.run(Request::from_parts(parts, Body::from(bytes))).await
 }
 
 pub async fn start_comlink(upstream: Arc<Upstream>) -> String {
@@ -92,6 +123,7 @@ pub async fn start_comlink(upstream: Arc<Upstream>) -> String {
         .route("/guild", post(guild))
         .route("/playerArena", post(player_arena))
         .route("/player", post(player))
+        .layer(middleware::from_fn_with_state(Arc::clone(&upstream), require_signature))
         .with_state(upstream);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
